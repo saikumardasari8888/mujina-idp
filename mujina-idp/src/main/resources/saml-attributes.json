@@ -1,0 +1,132 @@
+[
+  {
+    "name": "urn:mace:dir:attribute-def:eduPersonPrincipalName",
+    "id": "eduPersonPrincipalName",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:oasis:names:tc:SAML:attribute:subject-id",
+    "id": "subjectId",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:eduPersonTargetedID",
+    "id": "eduPersonTargetedID",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:displayName",
+    "id": "displayName",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:cn",
+    "id": "cn",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:givenName",
+    "id": "givenName",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:sn",
+    "id": "sn",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:mail",
+    "id": "mail",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:ou",
+    "id": "ou",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:terena.org:attribute-def:schacHomeOrganization",
+    "id": "schacHomeOrganization",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:terena.org:attribute-def:schacHomeOrganizationType",
+    "id": "schacHomeOrganizationType",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:schac:attribute-def:schacPersonalUniqueCode",
+    "id": "schacPersonalUniqueCode",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:eduPersonAffiliation",
+    "id": "eduPersonAffiliation",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:eduPersonScopedAffiliation",
+    "id": "eduPersonScopedAffiliation",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:eduPersonAssurance",
+    "id": "eduPersonAssurance",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:eduPersonEntitlement",
+    "id": "eduPersonEntitlement",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:eduPersonOrcid",
+    "id": "eduPersonOrcid",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:isMemberOf",
+    "id": "isMemberOf",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:mace:dir:attribute-def:preferredLanguage",
+    "id": "preferredLanguage",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:surf.nl:attribute-def:eckid",
+    "id": "eckid",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:surf.nl:attribute-def:surf-crm-id",
+    "id": "surf-crm-id",
+    "multiplicity": false
+  },
+  {
+    "name": "urn:mace:surf.nl:attribute-def:surf-autorisaties",
+    "id": "surf-autorisaties",
+    "multiplicity": true
+  },
+  {
+    "name": "1.3.6.1.4.1.25178.4.1.6",
+    "id": "voPersonID",
+    "multiplicity": true
+  },
+  {
+    "name": "1.3.6.1.4.1.25178.4.1.8",
+    "id": "voPersonSoRID",
+    "multiplicity": true
+  },
+  {
+    "name": "1.3.6.1.4.1.25178.4.1.11",
+    "id": "voPersonExternalAffiliation",
+    "multiplicity": true
+  },
+  {
+    "name": "urn:example:unknown-attribute",
+    "id": "unknown-attribute",
+    "multiplicity": true
+  }
+]

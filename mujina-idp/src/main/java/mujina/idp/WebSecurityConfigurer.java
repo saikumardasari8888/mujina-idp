@@ -76,8 +76,8 @@ public class WebSecurityConfigurer {
 
         // Create message lifetime security handler
         MessageLifetimeSecurityHandler lifetimeHandler = new MessageLifetimeSecurityHandler();
-        lifetimeHandler.setClockSkew(clockSkew * 1000L); // Convert seconds to milliseconds
-        lifetimeHandler.setMessageLifetime(expires * 1000L); // Convert seconds to milliseconds
+        lifetimeHandler.setClockSkew(java.time.Duration.ofSeconds(clockSkew));
+        lifetimeHandler.setMessageLifetime(java.time.Duration.ofSeconds(expires));
 
         // Create message handler chain
         List<MessageHandler> securityHandlers = new ArrayList<>();

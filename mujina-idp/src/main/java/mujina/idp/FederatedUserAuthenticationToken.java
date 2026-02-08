@@ -10,19 +10,30 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+/**
+ * Federated User Authentication Token for OpenSAML 5.x migration.
+ * Contains user attributes for SAML assertion generation.
+ */
 @Getter
 @Setter
 public class FederatedUserAuthenticationToken extends UsernamePasswordAuthenticationToken {
 
     private Map<String, List<String>> attributes = new TreeMap<>();
 
-    public FederatedUserAuthenticationToken(Object principal, Object credentials, Collection<? extends GrantedAuthority> authorities) {
+    public FederatedUserAuthenticationToken(
+            Object principal,
+            Object credentials,
+            Collection<? extends GrantedAuthority> authorities) {
         super(principal, credentials, authorities);
     }
 
     public FederatedUserAuthenticationToken clone() {
-        FederatedUserAuthenticationToken clone = new FederatedUserAuthenticationToken(getPrincipal(), getCredentials(), getAuthorities());
-        clone.setAttributes(attributes);
+        FederatedUserAuthenticationToken clone = new FederatedUserAuthenticationToken(
+                getPrincipal(),
+                getCredentials(),
+                getAuthorities()
+        );
+        clone.setAttributes(new TreeMap<>(this.attributes));
         return clone;
     }
 }

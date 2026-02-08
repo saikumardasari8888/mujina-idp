@@ -106,7 +106,7 @@ public class SAMLMessageHandler {
         MessageContext messageContext = new MessageContext();
 
         // Populate context with HTTP request/response information
-        contextProvider.populateGenericContext(request, response, messageContext);
+        contextProvider.populateContext(request, response);
 
         // Select appropriate decoder based on binding
         MessageDecoder decoder = getDecoder(postRequest);

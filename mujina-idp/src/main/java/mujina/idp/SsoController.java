@@ -5,6 +5,8 @@ import jakarta.servlet.http.HttpServletResponse;
 import mujina.api.IdpConfiguration;
 import mujina.saml.SAMLAttribute;
 import mujina.saml.SAMLPrincipal;
+import org.opensaml.messaging.context.MessageContext;
+import org.opensaml.saml.common.messaging.context.SAMLBindingContext;
 import org.opensaml.saml.saml2.core.AuthnContext;
 import org.opensaml.saml.saml2.core.AuthnRequest;
 import org.opensaml.saml.saml2.core.NameIDType;
@@ -23,25 +25,18 @@ import static java.util.Collections.singletonList;
 import static java.util.stream.Collectors.toList;
 
 /**
- * Controller for handling SAML Single Sign-On requests
- * Updated for OpenSAML 5.x and Spring Boot 3.4.1
+ * SSO Controller for OpenSAML 5.x migration.
+ * Handles Single Sign-On authentication requests and responses.
  */
 @Controller
 public class SsoController {
 
-    private final SAMLMessageHandler samlMessageHandler;
-    private final IdpConfiguration idpConfiguration;
+    @Autowired
+    private SAMLMessageHandler samlMessageHandler;
 
     @Autowired
-    public SsoController(SAMLMessageHandler samlMessageHandler,
-                         IdpConfiguration idpConfiguration) {
-        this.samlMessageHandler = samlMessageHandler;
-        this.idpConfiguration = idpConfiguration;
-    }
+    private IdpConfiguration idpConfiguration;
 
-    /**
-     * Handle GET requests to SingleSignOnService (HTTP-Redirect binding)
-     */
     @GetMapping("/SingleSignOnService")
     public void singleSignOnServiceGet(
             HttpServletRequest request,
@@ -50,9 +45,6 @@ public class SsoController {
         doSSO(request, response, authentication, false);
     }
 
-    /**
-     * Handle POST requests to SingleSignOnService (HTTP-POST binding)
-     */
     @PostMapping("/SingleSignOnService")
     public void singleSignOnServicePost(
             HttpServletRequest request,
@@ -61,155 +53,121 @@ public class SsoController {
         doSSO(request, response, authentication, true);
     }
 
-    /**
-     * Process SSO request and send SAML response
-     */
     @SuppressWarnings("unchecked")
     private void doSSO(
             HttpServletRequest request,
             HttpServletResponse response,
             Authentication authentication,
-            boolean isPost) throws Exception {
+            boolean postRequest) throws Exception {
 
-        // Extract AuthnRequest
-        SAMLMessageHandler.AuthnRequestContext context =
-                samlMessageHandler.extractAuthnRequest(request, isPost);
+        // Extract SAML message context
+        MessageContext messageContext = samlMessageHandler.extractSAMLMessageContext(
+                request, response, postRequest);
 
-        AuthnRequest authnRequest = context.getAuthnRequest();
-        String relayState = context.getRelayState();
+        AuthnRequest authnRequest = (AuthnRequest) messageContext.getMessage();
 
-        // Determine ACS URL
-        String assertionConsumerServiceURL = determineAcsUrl(authnRequest);
+        // Determine ACS endpoint
+        String assertionConsumerServiceURL = idpConfiguration.getAcsEndpoint() != null ?
+                idpConfiguration.getAcsEndpoint() :
+                authnRequest.getAssertionConsumerServiceURL();
 
-        // Get authentication details (attributes from form)
-        Map<String, String[]> parameterMap = (Map<String, String[]>) authentication.getDetails();
-
-        // Get AuthnContextClassRef
-        String authnContextClassRefValue = getAuthnContextClassRef(parameterMap);
+        // Get authentication context class ref from request parameters
+        Map<String, String[]> parameterMap =
+                (Map<String, String[]>) authentication.getDetails();
+        String[] authnContextClassRefs = parameterMap.get("authn-context-class-ref-value");
 
         // Build attributes
-        List<SAMLAttribute> attributes = buildAttributes(authentication, parameterMap);
+        List<SAMLAttribute> attributes = buildAttributes(authentication);
 
-        // Create SAMLPrincipal
+        // Determine authentication context
+        String authnContextClassRefValue = authnContextClassRefs != null ?
+                authnContextClassRefs[0] : AuthnContext.PASSWORD_AUTHN_CTX;
+
+        // Extract relay state from binding context
+        String relayState = null;
+        SAMLBindingContext bindingContext = messageContext.getSubcontext(
+                SAMLBindingContext.class, false);
+        if (bindingContext != null) {
+            relayState = bindingContext.getRelayState();
+        }
+
+        // Build SAML principal
         SAMLPrincipal principal = new SAMLPrincipal(
                 authentication.getName(),
                 attributes.stream()
-                        .filter(attr -> "urn:oasis:names:tc:SAML:1.1:nameid-format".equals(attr.getName()))
+                        .filter(attr -> "urn:oasis:names:tc:SAML:1.1:nameid-format"
+                                .equals(attr.getName()))
                         .findFirst()
                         .map(SAMLAttribute::getValue)
                         .orElse(NameIDType.UNSPECIFIED),
                 attributes,
-                authnRequest.getIssuer() != null ? authnRequest.getIssuer().getValue() : "unknown",
+                authnRequest.getIssuer().getValue(),
                 authnRequest.getID(),
                 assertionConsumerServiceURL,
-                relayState
-        );
+                relayState);
 
-        // Send SAML Response
-        samlMessageHandler.sendAuthnResponse(principal, authnContextClassRefValue, response);
+        // Send authentication response
+        samlMessageHandler.sendAuthnResponse(
+                principal, authnContextClassRefValue, response);
     }
 
-    /**
-     * Determine the Assertion Consumer Service URL
-     */
-    private String determineAcsUrl(AuthnRequest authnRequest) {
-        // Check if IDP configuration has an override
-        if (idpConfiguration.getAcsEndpoint() != null) {
-            return idpConfiguration.getAcsEndpoint();
-        }
-
-        // Otherwise use the ACS URL from the AuthnRequest
-        if (authnRequest.getAssertionConsumerServiceURL() != null) {
-            return authnRequest.getAssertionConsumerServiceURL();
-        }
-
-        throw new IllegalArgumentException(
-                "No Assertion Consumer Service URL found in request or configuration"
-        );
-    }
-
-    /**
-     * Get AuthnContextClassRef from request parameters
-     */
-    private String getAuthnContextClassRef(Map<String, String[]> parameterMap) {
-        String[] authnContextClassRefs = parameterMap.get("authn-context-class-ref-value");
-
-        if (authnContextClassRefs != null && authnContextClassRefs.length > 0) {
-            return authnContextClassRefs[0];
-        }
-
-        return AuthnContext.PASSWORD_AUTHN_CTX;
-    }
-
-    /**
-     * Build SAML attributes from authentication and request parameters
-     */
     @SuppressWarnings("unchecked")
-    private List<SAMLAttribute> buildAttributes(
-            Authentication authentication,
-            Map<String, String[]> parameterMap) {
-
+    private List<SAMLAttribute> buildAttributes(Authentication authentication) {
         String uid = authentication.getName();
+        Map<String, List<String>> result = new TreeMap<>(
+                idpConfiguration.getAttributes());
 
-        // Start with global IDP attributes
-        Map<String, List<String>> result = new HashMap<>(idpConfiguration.getAttributes());
-
-        // Add user-specific attributes if the user exists
-        idpConfiguration.getUsers().stream()
+        // Add user-specific attributes if available
+        Optional<Map<String, List<String>>> optionalMap = idpConfiguration.getUsers()
+                .stream()
                 .filter(user -> user.getPrincipal().equals(uid))
                 .findAny()
-                .map(FederatedUserAuthenticationToken::getAttributes)
-                .ifPresent(result::putAll);
+                .map(FederatedUserAuthenticationToken::getAttributes);
+        optionalMap.ifPresent(result::putAll);
 
-        // Add attributes from request parameters (from login form)
+        // Add request parameters as attributes
+        Map<String, String[]> parameterMap =
+                (Map<String, String[]>) authentication.getDetails();
         parameterMap.forEach((key, values) -> {
             result.put(key, Arrays.asList(values));
         });
 
-        // Remove the authn-context-class-ref-value (not an attribute)
-        result.remove("authn-context-class-ref-value");
+        // Remove internal parameters
+        if (parameterMap.containsKey("authn-context-class-ref-value")) {
+            result.remove("authn-context-class-ref-value");
+        }
 
-        // Check if user wants to be persisted
+        // Handle persistent attributes
         if (parameterMap.containsKey("persist-me") &&
                 "on".equalsIgnoreCase(parameterMap.get("persist-me")[0])) {
-
             result.remove("persist-me");
-
-            // Create and save user
-            FederatedUserAuthenticationToken token = new FederatedUserAuthenticationToken(
-                    uid,
-                    authentication.getCredentials(),
-                    Arrays.asList(new SimpleGrantedAuthority("ROLE_USER"))
-            );
+            FederatedUserAuthenticationToken token =
+                    new FederatedUserAuthenticationToken(
+                            uid,
+                            authentication.getCredentials(),
+                            Arrays.asList(new SimpleGrantedAuthority("ROLE_USER")));
             token.setAttributes(new TreeMap<>(result));
-
-            // Remove existing user with same name
             idpConfiguration.getUsers().removeIf(
-                    existingUser -> existingUser.getPrincipal().equals(uid)
-            );
+                    existingUser -> existingUser.getPrincipal().equals(uid));
             idpConfiguration.getUsers().add(token);
         }
 
-        // Generate dynamic attribute values
-        Map<String, String> standardAttributes = idpConfiguration.getStandardAttributes().getAttributes();
-        Map<String, List<String>> replacements = new HashMap<>();
-
+        // Apply standard attribute replacements
+        Map<String, String> standardAttributes =
+                idpConfiguration.getStandardAttributes().getAttributes();
+        Map<String, List<String>> replacements = new TreeMap<>();
         String mail = String.format("%s@%s",
-                uid.replaceAll("[^a-zA-Z0-9]", ""),
-                "example.com"
-        ).toLowerCase();
-
+                        uid.replaceAll("[^a-zA-Z0-9]", ""),
+                        "example.com")
+                .toLowerCase();
         String givenName = uid.substring(0, 1).toUpperCase() + uid.substring(1);
 
         result.keySet().forEach(key -> {
             String standardValue = standardAttributes.get(key);
             List<String> resultValues = result.get(key);
-
-            // Only override attributes that match the standard value
             if (StringUtils.hasText(standardValue) &&
                     !CollectionUtils.isEmpty(resultValues) &&
                     resultValues.get(0).equals(standardValue)) {
-
                 switch (key) {
                     case "urn:mace:dir:attribute-def:cn":
                     case "urn:mace:dir:attribute-def:displayName":
@@ -226,19 +184,16 @@ public class SsoController {
                 }
             }
         });
-
         result.putAll(replacements);
 
-        // Convert to SAMLAttribute list, filtering empty values
+        // Filter and build SAMLAttribute list
         return result.entrySet().stream()
-                .filter(entry -> !entry.getValue().stream().allMatch(String::isEmpty))
-                .map(entry -> {
-                    if (entry.getKey().equals("urn:mace:dir:attribute-def:uid")) {
-                        return new SAMLAttribute(entry.getKey(), singletonList(uid));
-                    } else {
-                        return new SAMLAttribute(entry.getKey(), entry.getValue());
-                    }
-                })
+                .filter(entry -> !entry.getValue().stream()
+                        .allMatch(s -> !StringUtils.hasText(s)))
+                .map(entry -> entry.getKey()
+                        .equals("urn:mace:dir:attribute-def:uid") ?
+                        new SAMLAttribute(entry.getKey(), singletonList(uid)) :
+                        new SAMLAttribute(entry.getKey(), entry.getValue()))
                 .collect(toList());
     }
 }

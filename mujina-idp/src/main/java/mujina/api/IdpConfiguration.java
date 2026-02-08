@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import mujina.config.StandardAttributes;
 import mujina.idp.FederatedUserAuthenticationToken;
-import mujina.idp.KeyStoreManager;
+import mujina.idp.KeyManager;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 
 /**
- * Configuration for the Identity Provider
- * Updated for Spring Boot 3.4.1
+ * IDP Configuration for OpenSAML 5.x migration.
+ * Updated to use KeyManager instead of JKSKeyManager.
  */
 @Getter
 @Setter
@@ -30,28 +30,22 @@ public class IdpConfiguration extends SharedConfiguration {
     private final String idpPrivateKey;
     private final String idpCertificate;
     private final StandardAttributes standardAttributes;
-    private final int clockSkew;
-    private final int expires;
 
     @Autowired
     public IdpConfiguration(
-            KeyStoreManager keyStoreManager,
+            KeyManager keyManager,
             @Value("${idp.entity_id}") String defaultEntityId,
             @Value("${idp.private_key}") String idpPrivateKey,
             @Value("${idp.certificate}") String idpCertificate,
             @Value("${idp.auth_method}") String authMethod,
-            @Value("${idp.clock_skew:300}") int clockSkew,
-            @Value("${idp.expires:300}") int expires,
             StandardAttributes standardAttributes) {
 
-        super(keyStoreManager);
+        super(keyManager);
         this.defaultEntityId = defaultEntityId;
         this.idpPrivateKey = idpPrivateKey;
         this.idpCertificate = idpCertificate;
         this.defaultAuthenticationMethod = AuthenticationMethod.valueOf(authMethod);
         this.standardAttributes = standardAttributes;
-        this.clockSkew = clockSkew;
-        this.expires = expires;
         reset();
     }
 

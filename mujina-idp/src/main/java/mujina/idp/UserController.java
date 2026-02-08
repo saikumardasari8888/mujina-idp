@@ -12,13 +12,15 @@ import org.springframework.ui.ModelMap;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.io.IOException;
-import java.lang.reflect.Type;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
 import static java.util.Comparator.comparing;
 
+/**
+ * User Controller for OpenSAML 5.x migration.
+ * Handles user-related page requests.
+ */
 @Controller
 public class UserController {
 
@@ -27,14 +29,16 @@ public class UserController {
 
     @Autowired
     @SuppressWarnings("unchecked")
-    public UserController(ObjectMapper objectMapper,
-                          AuthnContextClassRefs authnContextClassRefs,
-                          @Value("${idp.saml_attributes_config_file}") String samlAttributesConfigFile) throws IOException {
+    public UserController(
+            ObjectMapper objectMapper,
+            AuthnContextClassRefs authnContextClassRefs,
+            @Value("${idp.saml_attributes_config_file}") String samlAttributesConfigFile)
+            throws IOException {
 
         DefaultResourceLoader loader = new DefaultResourceLoader();
         this.samlAttributes = objectMapper.readValue(
-                loader.getResource(samlAttributesConfigFile).getInputStream(), new TypeReference<>() {
-                });
+                loader.getResource(samlAttributesConfigFile).getInputStream(),
+                new TypeReference<>() {});
         this.samlAttributes.sort(comparing(m -> m.get("id")));
         this.authnContextClassRefs = authnContextClassRefs;
     }
@@ -53,7 +57,9 @@ public class UserController {
     @GetMapping("/login")
     public String login(ModelMap modelMap) {
         modelMap.addAttribute("samlAttributes", samlAttributes);
-        modelMap.addAttribute("authnContextClassRefs", authnContextClassRefs.getValues());
+        // Use getValues() method from AuthnContextClassRefs
+        modelMap.addAttribute("authnContextClassRefs",
+                authnContextClassRefs.getValues());
         return "login";
     }
 }

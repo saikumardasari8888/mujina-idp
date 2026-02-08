@@ -1,39 +1,42 @@
 package mujina.api;
 
-import org.springframework.boot.web.error.ErrorAttributeOptions;
-import org.springframework.boot.web.servlet.error.ErrorAttributes;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.bind.annotation.RestController;
 
-import javax.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.springframework.http.HttpStatus.INTERNAL_SERVER_ERROR;
 
-public class ErrorController implements org.springframework.boot.web.servlet.error.ErrorController {
+@RestController
+public class ErrorController {
 
-    private final ErrorAttributes errorAttributes;
+    @RequestMapping("/error")
+    public ResponseEntity<Map<String, Object>> error(HttpServletRequest request) {
 
-    public ErrorController(ErrorAttributes errorAttributes) {
-        Assert.notNull(errorAttributes, "ErrorAttributes must not be null");
-        this.errorAttributes = errorAttributes;
-    }
+        Object statusObj = request.getAttribute("jakarta.servlet.error.status_code");
+        int statusCode = (statusObj instanceof Integer i) ? i : 500;
 
-    @RequestMapping
-    public ResponseEntity<Map<String, Object>> error(HttpServletRequest aRequest) {
-        ServletWebRequest webRequest = new ServletWebRequest(aRequest);
-        Map<String, Object> result = this.errorAttributes.getErrorAttributes(webRequest, ErrorAttributeOptions.defaults());
-
-        HttpStatus statusCode = INTERNAL_SERVER_ERROR;
-        Object status = result.get("status");
-        if (status != null && status instanceof Integer) {
-            statusCode = HttpStatus.valueOf(((Integer) status).intValue());
+        HttpStatus httpStatus = INTERNAL_SERVER_ERROR;
+        try {
+            httpStatus = HttpStatus.valueOf(statusCode);
+        } catch (Exception ignored) {
         }
-        return new ResponseEntity<>(result, statusCode);
 
+        Object messageObj = request.getAttribute("jakarta.servlet.error.message");
+        Object pathObj = request.getAttribute("jakarta.servlet.error.request_uri");
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("timestamp", Instant.now().toString());
+        result.put("status", statusCode);
+        result.put("error", httpStatus.getReasonPhrase());
+        result.put("message", messageObj != null ? messageObj : "Unexpected error");
+        result.put("path", pathObj != null ? pathObj : request.getRequestURI());
+
+        return new ResponseEntity<>(result, httpStatus);
     }
-
 }

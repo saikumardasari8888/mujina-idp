@@ -7,6 +7,9 @@ import lombok.ToString;
 
 import java.io.Serializable;
 
+/**
+ * Represents SAML signing credentials (certificate and private key)
+ */
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,5 +18,4 @@ public class Credential implements Serializable {
 
     private String certificate;
     private String key;
-
 }

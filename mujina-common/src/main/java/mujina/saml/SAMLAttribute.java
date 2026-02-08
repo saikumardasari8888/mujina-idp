@@ -2,6 +2,9 @@ package mujina.saml;
 
 import java.util.List;
 
+/**
+ * Represents a SAML attribute with name and values
+ */
 public class SAMLAttribute {
 
     private final String name;

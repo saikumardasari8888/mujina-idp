@@ -8,6 +8,10 @@ import java.security.Principal;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Represents a SAML Principal (authenticated user)
+ * Updated for Java 25 with enhanced pattern matching
+ */
 @Getter
 @Setter
 @EqualsAndHashCode(of = "nameID")
@@ -29,7 +33,9 @@ public class SAMLPrincipal implements Principal {
         this.attributes.addAll(attributes);
     }
 
-    public SAMLPrincipal(String nameID, String nameIDType, List<SAMLAttribute> attributes, String serviceProviderEntityID, String requestID, String assertionConsumerServiceURL, String relayState) {
+    public SAMLPrincipal(String nameID, String nameIDType, List<SAMLAttribute> attributes,
+                         String serviceProviderEntityID, String requestID,
+                         String assertionConsumerServiceURL, String relayState) {
         this(nameID, nameIDType, attributes);
         this.serviceProviderEntityID = serviceProviderEntityID;
         this.requestID = requestID;

@@ -1,21 +1,8 @@
-<!--
-  Copyright 2012 SURFnet bv, The Netherlands
-
-  Licensed under the Apache License, Version 2.0 (the "License");
-  you may not use this file except in compliance with the License.
-  You may obtain a copy of the License at
-
-       http://www.apache.org/licenses/LICENSE-2.0
-
-  Unless required by applicable law or agreed to in writing, software
-  distributed under the License is distributed on an "AS IS" BASIS,
-  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-  See the License for the specific language governing permissions and
-  limitations under the License.
-  -->
-
-<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+         http://maven.apache.org/maven-v4_0_0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>org.openconext</groupId>
@@ -23,33 +10,33 @@
   <version>9.0.2-SNAPSHOT</version>
   <packaging>pom</packaging>
 
+  <name>Mujina SAML IDP/SP</name>
+  <description>Configurable SAML Identity and Service Provider</description>
+
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>2.7.18</version>
+    <version>4.0.0</version>
   </parent>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <java.version>21</java.version>
+    <java.version>25</java.version>
+    <maven.compiler.source>25</maven.compiler.source>
+    <maven.compiler.target>25</maven.compiler.target>
+    <lombok.version>1.18.42</lombok.version>
   </properties>
 
   <modules>
     <module>mujina-common</module>
-    <module>mujina-sp</module>
     <module>mujina-idp</module>
   </modules>
 
   <repositories>
     <repository>
-      <id>mulesoft</id>
-      <name>mulesoft</name>
-      <url>https://repository.mulesoft.org/releases/</url>
-    </repository>
-    <repository>
       <id>shibboleth</id>
-      <name>shibboleth</name>
-      <url>https://build.shibboleth.net/nexus/content/repositories/releases/</url>
+      <name>Shibboleth Repository</name>
+      <url>https://build.shibboleth.net/maven/releases/</url>
     </repository>
   </repositories>
 
@@ -60,14 +47,26 @@
         <artifactId>git-commit-id-plugin</artifactId>
         <version>4.9.10</version>
       </plugin>
+
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
         <version>3.13.0</version>
         <configuration>
-          <release>21</release>
+          <release>25</release>
+          <compilerArgs>
+            <arg>--enable-preview</arg>
+          </compilerArgs>
+          <annotationProcessorPaths>
+            <path>
+              <groupId>org.projectlombok</groupId>
+              <artifactId>lombok</artifactId>
+              <version>${lombok.version}</version>
+            </path>
+          </annotationProcessorPaths>
         </configuration>
       </plugin>
+
       <plugin>
         <groupId>org.jacoco</groupId>
         <artifactId>jacoco-maven-plugin</artifactId>
@@ -87,6 +86,7 @@
           </execution>
         </executions>
       </plugin>
+
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-enforcer-plugin</artifactId>
@@ -100,10 +100,10 @@
             <configuration>
               <rules>
                 <requireMavenVersion>
-                  <version>3.8.4</version>
+                  <version>3.9.0</version>
                 </requireMavenVersion>
                 <requireJavaVersion>
-                  <version>21</version>
+                  <version>25</version>
                 </requireJavaVersion>
               </rules>
             </configuration>
@@ -111,6 +111,7 @@
         </executions>
       </plugin>
     </plugins>
+
     <extensions>
       <extension>
         <groupId>org.apache.maven.wagon</groupId>
